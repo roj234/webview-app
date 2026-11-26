@@ -68,6 +68,9 @@ public class MainActivity extends Activity {
     private boolean isDarkMode;
     private LocalHttpServer localHttpServer;
 
+    // 不暂停
+    private boolean webViewIsBusy;
+
     /** 每次启动随机生成，全程不变，防止其它 APP 乱下载文件 */
     private String sessionToken;
 
@@ -141,20 +144,20 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
+        //settings.setBuiltInZoomControls(false);
+        //settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         settings.setAllowFileAccess(false);
-        settings.setAllowFileAccessFromFileURLs(false);
+        //settings.setAllowFileAccessFromFileURLs(false);
+        settings.setTextZoom(100);
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(false);
-        cookieManager.setAcceptThirdPartyCookies(webView, false);
+        //cookieManager.setAcceptThirdPartyCookies(webView, false);
 
         webView.addJavascriptInterface(new WebViewApi(), "WebViewApi");
 
@@ -163,6 +166,7 @@ public class MainActivity extends Activity {
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 progressBar.setProgress(0);
                 progressBar.setVisibility(View.VISIBLE);
+                webViewIsBusy = false;
             }
 
             @Override
@@ -303,6 +307,16 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getToken() {return sessionToken;}
+
+        @JavascriptInterface
+        public void setBusy(boolean busy) {webViewIsBusy = busy;}
+
+        // 可能没用。
+        @JavascriptInterface
+        public void setDebuggable(boolean allow) {WebView.setWebContentsDebuggingEnabled(allow);}
+
+        @JavascriptInterface
+        public void log(String text) {System.out.println(text);}
 
         @JavascriptInterface
         public boolean hasAudioPermission() {
@@ -1014,16 +1028,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        webView.onPause();
-        webView.pauseTimers();
-        CookieManager.getInstance().flush();
+        if (!webViewIsBusy) {
+            webView.onPause();
+            webView.pauseTimers();
+        }
+        //CookieManager.getInstance().flush();
     }
 
-    @Override
+    /*@Override
     protected void onStop() {
         super.onStop();
         CookieManager.getInstance().flush();
-    }
+    }*/
 
     @Override
     protected void onDestroy() {
